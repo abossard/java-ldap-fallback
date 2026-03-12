@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.example</groupId>
+        <artifactId>java-ldap-fallback</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>spring-ldap-example</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Example 2: Spring LDAP with SRV Discovery</name>
+    <description>
+        Spring LDAP (LdapTemplate) with DNS SRV-based DC discovery via
+        a custom SrvAwareLdapContextSource. Uses JNDI DNS for SRV resolution
+        with RFC 2782 priority/weight ordering.
+    </description>
+
+    <properties>
+        <spring.ldap.version>4.0.2</spring.ldap.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ldap</groupId>
+            <artifactId>spring-ldap-core</artifactId>
+            <version>${spring.ldap.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <configuration>
+                    <mainClass>com.example.ldap.spring.SpringLdapExampleApp</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
