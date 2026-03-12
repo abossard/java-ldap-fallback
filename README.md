@@ -585,6 +585,31 @@ flowchart TB
 | [`AbstractContextSource.java`](https://github.com/spring-projects/spring-ldap/blob/main/core/src/main/java/org/springframework/ldap/core/support/AbstractContextSource.java) | [spring-projects/spring-ldap](https://github.com/spring-projects/spring-ldap) | `assembleProviderUrlString()` — joins URLs with spaces |
 | [`LdapCtxFactory.java`](https://github.com/openjdk/jdk/blob/master/src/java.naming/share/classes/com/sun/jndi/ldap/LdapCtxFactory.java) | [openjdk/jdk](https://github.com/openjdk/jdk) | `getUsingURLs()` — the for-loop that proves first-wins |
 | [`LdapURL.java`](https://github.com/openjdk/jdk/blob/master/src/java.naming/share/classes/com/sun/jndi/ldap/LdapURL.java) | [openjdk/jdk](https://github.com/openjdk/jdk) | `fromList()` — splits PROVIDER_URL on spaces |
+| [`Connection.java`](https://github.com/openjdk/jdk/blob/master/src/java.naming/share/classes/com/sun/jndi/ldap/Connection.java) | [openjdk/jdk](https://github.com/openjdk/jdk) | TCP socket connect + wraps ALL exceptions as `CommunicationException` |
+| [`LdapCtx.java`](https://github.com/openjdk/jdk/blob/master/src/java.naming/share/classes/com/sun/jndi/ldap/LdapCtx.java) | [openjdk/jdk](https://github.com/openjdk/jdk) | Constructor calls `connect(false)` which creates `Connection` |
+
+### Does Failover Work for TCP Errors? YES
+
+The failover loop catches `NamingException`. TCP errors work because the JDK wraps **all** connection failures as `CommunicationException`, which extends `NamingException`:
+
+```
+IOException (ConnectException, SocketTimeoutException, etc.)
+    → wrapped as CommunicationException    (in Connection.java, catch-all)
+        → CommunicationException extends NamingException
+            → caught by getUsingURLs() → tries next URL ✅
+```
+
+Source: [`Connection.java`](https://github.com/openjdk/jdk/blob/master/src/java.naming/share/classes/com/sun/jndi/ldap/Connection.java) — the `catch (Exception e)` block wraps everything as `CommunicationException`.
+
+| Error | Triggers failover? |
+|---|---|
+| Connection refused | ✅ Yes |
+| Connect timeout (host unreachable) | ✅ Yes |
+| DNS resolution failed | ✅ Yes |
+| SSL/TLS handshake failed | ✅ Yes |
+| Wrong password (`AuthenticationException`) | ❌ No — thrown immediately, never retried |
+
+> ⏱️ **Timeout cost:** if dc1 is black-holed (not refusing, just silent), you wait the full `connectTimeout` before failover to dc2.
 
 ### How `assembleProviderUrlString()` Builds the URL
 
